@@ -1,0 +1,6 @@
+{
+  "name": "Chaire",
+  "description": "Atelier de prédication premium avec gestion de sermons, notes bibliques, séries et outils d'IA homilétiques.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

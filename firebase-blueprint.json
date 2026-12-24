@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privé du prédicateur et préférences d'atelier.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "churchName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "preferredTranslation": {
+          "type": "string",
+          "enum": ["LSG", "S21", "BDS", "TOB", "NBS", "NEG"]
+        },
+        "defaultDurationMin": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "preferredTranslation", "defaultDurationMin", "createdAt", "updatedAt"]
+    },
+    "SermonSeries": {
+      "title": "SermonSeries",
+      "description": "Série thématique ou biblique regroupant plusieurs prédications.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "scriptureScope": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["en_cours", "planifiee", "terminee"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "description", "scriptureScope", "status", "createdAt", "updatedAt"]
+    },
+    "Sermon": {
+      "title": "Sermon",
+      "description": "Prédication complète avec manuscrit, notes de chaire et métadonnées.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "scriptureRef": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "seriesId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["brouillon", "preparation", "pret", "preche"]
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "estimatedMinutes": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "pulpitNotes": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "tags": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "scriptureRef",
+        "seriesId",
+        "status",
+        "scheduledDate",
+        "estimatedMinutes",
+        "summary",
+        "content",
+        "pulpitNotes",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BiblicalNote": {
+      "title": "BiblicalNote",
+      "description": "Note biblique d'exégèse, d'illustration, de citation ou de réflexion.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "scriptureRef": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["exegese", "illustration", "citation", "reflexion", "theme"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 40000
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sermonId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "tags": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "scriptureRef",
+        "category",
+        "content",
+        "source",
+        "sermonId",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserLicense": {
+      "title": "UserLicense",
+      "description": "Licence d'utilisation active ou expirée liée à un compte utilisateur.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["trial_7d", "monthly", "annual", "lifetime"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "keyUsed": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "holderLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "plan", "status", "keyUsed", "holderLabel", "startedAt", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "LicenseKey": {
+      "title": "LicenseKey",
+      "description": "Clé d'activation générée par l'administrateur pour activer une licence payante.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["monthly", "annual", "lifetime"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "redeemed", "revoked"]
+        },
+        "buyerLabel": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "redeemedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "redeemedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "plan", "status", "buyerLabel", "redeemedBy", "redeemedAt", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privé du prédicateur (strictement réservé au propriétaire)."
+    },
+    "/users/{userId}/series/{seriesId}": {
+      "schema": { "$ref": "#/entities/SermonSeries" },
+      "description": "Séries de prédications appartenant à l'utilisateur."
+    },
+    "/users/{userId}/sermons/{sermonId}": {
+      "schema": { "$ref": "#/entities/Sermon" },
+      "description": "Prédications et manuscrits appartenant à l'utilisateur."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/BiblicalNote" },
+      "description": "Notes bibliques et fiches d'étude appartenant à l'utilisateur."
+    },
+    "/licenses/{userId}": {
+      "schema": { "$ref": "#/entities/UserLicense" },
+      "description": "Licence d'accès utilisateur (essai 7j, mensuel, annuel, à vie)."
+    },
+    "/licenseKeys/{keyCode}": {
+      "schema": { "$ref": "#/entities/LicenseKey" },
+      "description": "Clés d'activation à usage unique créées par l'administrateur."
+    }
+  }
+}

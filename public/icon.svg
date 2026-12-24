@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#1E3A5F" />
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4" />
+  <!-- Open scripture book silhouette -->
+  <path
+    d="M120 176C168 164 218 168 256 196C294 168 344 164 392 176V356C344 344 294 348 256 376C218 348 168 344 120 356V176Z"
+    fill="none"
+    stroke="#F8F9FA"
+    stroke-width="22"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Center spine -->
+  <line x1="256" y1="196" x2="256" y2="376" stroke="#F8F9FA" stroke-width="18" stroke-linecap="round" />
+  <!-- Subtle page lines -->
+  <line x1="158" y1="228" x2="220" y2="234" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <line x1="158" y1="268" x2="220" y2="274" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <line x1="158" y1="308" x2="206" y2="312" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <line x1="292" y1="234" x2="354" y2="228" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <line x1="292" y1="274" x2="354" y2="268" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <line x1="306" y1="312" x2="354" y2="308" stroke="#B7CAE2" stroke-width="10" stroke-linecap="round" />
+  <!-- Minimalist vertical bookmark / cross accent above center -->
+  <line x1="256" y1="108" x2="256" y2="152" stroke="#F8F9FA" stroke-width="12" stroke-linecap="round" />
+  <line x1="238" y1="124" x2="274" y2="124" stroke="#F8F9FA" stroke-width="12" stroke-linecap="round" />
+</svg>

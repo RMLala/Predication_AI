@@ -1,0 +1,432 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'lalainaadclick@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidKeyCode(code) {
+      return code is string && code.size() >= 8 && code.size() <= 64 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalRef(val) {
+      return val is string && (val.size() == 0 || isValidId(val));
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+        tags.size() <= 8 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'churchName',
+          'preferredTranslation', 'defaultDurationMin', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'churchName',
+          'preferredTranslation', 'defaultDurationMin', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidString(data.churchName, 0, 140) &&
+        data.preferredTranslation in ['LSG', 'S21', 'BDS', 'TOB', 'NBS', 'NEG'] &&
+        data.defaultDurationMin is int &&
+        data.defaultDurationMin >= 5 &&
+        data.defaultDurationMin <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSeries(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'scriptureScope', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'scriptureScope', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.title, 1, 140) &&
+        isValidString(data.description, 0, 600) &&
+        isValidString(data.scriptureScope, 0, 120) &&
+        data.status in ['en_cours', 'planifiee', 'terminee'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSermon(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'scriptureRef', 'seriesId', 'status',
+          'scheduledDate', 'estimatedMinutes', 'summary', 'content',
+          'pulpitNotes', 'tags', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'scriptureRef', 'seriesId', 'status',
+          'scheduledDate', 'estimatedMinutes', 'summary', 'content',
+          'pulpitNotes', 'tags', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.title, 1, 180) &&
+        isValidString(data.scriptureRef, 0, 160) &&
+        isValidOptionalRef(data.seriesId) &&
+        data.status in ['brouillon', 'preparation', 'pret', 'preche'] &&
+        isValidString(data.scheduledDate, 0, 32) &&
+        data.estimatedMinutes is int &&
+        data.estimatedMinutes >= 5 &&
+        data.estimatedMinutes <= 180 &&
+        isValidString(data.summary, 0, 500) &&
+        isValidString(data.content, 0, 120000) &&
+        isValidString(data.pulpitNotes, 0, 8000) &&
+        isValidTags(data.tags) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'scriptureRef', 'category', 'content',
+          'source', 'sermonId', 'tags', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'scriptureRef', 'category', 'content',
+          'source', 'sermonId', 'tags', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.scriptureRef, 0, 160) &&
+        data.category in ['exegese', 'illustration', 'citation', 'reflexion', 'theme'] &&
+        isValidString(data.content, 0, 40000) &&
+        isValidString(data.source, 0, 200) &&
+        isValidOptionalRef(data.sermonId) &&
+        isValidTags(data.tags) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLicense(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'plan', 'status', 'keyUsed', 'holderLabel',
+          'startedAt', 'expiresAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'plan', 'status', 'keyUsed', 'holderLabel',
+          'startedAt', 'expiresAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.plan in ['trial_7d', 'monthly', 'annual', 'lifetime'] &&
+        data.status in ['active', 'revoked'] &&
+        data.keyUsed is string &&
+        data.keyUsed.size() <= 64 &&
+        isValidString(data.holderLabel, 0, 120) &&
+        data.startedAt is timestamp &&
+        (data.expiresAt == null || data.expiresAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseKey(data, keyCode) {
+      return data.keys().hasAll([
+          'code', 'plan', 'status', 'buyerLabel', 'redeemedBy',
+          'redeemedAt', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'plan', 'status', 'buyerLabel', 'redeemedBy',
+          'redeemedAt', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.code == keyCode &&
+        isValidKeyCode(data.code) &&
+        data.plan in ['monthly', 'annual', 'lifetime'] &&
+        data.status in ['available', 'redeemed', 'revoked'] &&
+        isValidString(data.buyerLabel, 0, 140) &&
+        data.redeemedBy is string &&
+        data.redeemedBy.size() <= 128 &&
+        (data.redeemedAt == null || data.redeemedAt is timestamp) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Verify paid expiry matches the exact plan duration within +/- 10 minutes
+    function isValidPaidExpiry(plan, expiresAt) {
+      return (plan == 'lifetime' && expiresAt == null) ||
+        (plan == 'monthly' &&
+          expiresAt is timestamp &&
+          expiresAt >= request.time + duration.value(30, 'd') - duration.value(10, 'm') &&
+          expiresAt <= request.time + duration.value(30, 'd') + duration.value(10, 'm')) ||
+        (plan == 'annual' &&
+          expiresAt is timestamp &&
+          expiresAt >= request.time + duration.value(365, 'd') - duration.value(10, 'm') &&
+          expiresAt <= request.time + duration.value(365, 'd') + duration.value(10, 'm'));
+    }
+
+    // Verify atomic redemption of an available license key in the same batch
+    function isAtomicKeyRedemption(data, userId) {
+      return isValidKeyCode(data.keyUsed) &&
+        exists(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)) &&
+        get(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)).data.status == 'available' &&
+        get(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)).data.plan == data.plan &&
+        getAfter(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)).data.status == 'redeemed' &&
+        getAfter(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)).data.redeemedBy == userId &&
+        getAfter(/databases/$(database)/documents/licenseKeys/$(data.keyUsed)).data.redeemedAt == request.time &&
+        data.status == 'active' &&
+        data.startedAt == request.time &&
+        isValidPaidExpiry(data.plan, data.expiresAt);
+    }
+
+    // Verify single-use 7-day free trial bounds
+    function isValidTrialActivation(data) {
+      return data.plan == 'trial_7d' &&
+        data.keyUsed == '' &&
+        data.status == 'active' &&
+        data.startedAt == request.time &&
+        data.expiresAt is timestamp &&
+        data.expiresAt >= request.time + duration.value(7, 'd') - duration.value(10, 'm') &&
+        data.expiresAt <= request.time + duration.value(7, 'd') + duration.value(10, 'm');
+    }
+
+    // User licenses collection (strict tenant isolation + admin oversight)
+    match /licenses/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isValidLicense(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isVerifiedOwner(userId) &&
+            (isValidTrialActivation(incoming()) || isAtomicKeyRedemption(incoming(), userId))
+          )
+        );
+      allow update: if isValidId(userId) &&
+        isValidLicense(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'plan', 'status', 'keyUsed', 'holderLabel', 'startedAt', 'expiresAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            isVerifiedOwner(userId) &&
+            incoming().keyUsed != existing().keyUsed &&
+            isAtomicKeyRedemption(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'plan', 'status', 'keyUsed', 'holderLabel', 'startedAt', 'expiresAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Paid activation keys collection (no enumeration by non-admins)
+    match /licenseKeys/{keyCode} {
+      allow get: if isValidKeyCode(keyCode) && isVerified();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidKeyCode(keyCode) &&
+        isValidLicenseKey(incoming(), keyCode) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'available' &&
+        incoming().redeemedBy == '' &&
+        incoming().redeemedAt == null &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidKeyCode(keyCode) &&
+        isValidLicenseKey(incoming(), keyCode) &&
+        incoming().code == existing().code &&
+        incoming().plan == existing().plan &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'buyerLabel', 'updatedAt'
+            ])
+          ) ||
+          (
+            isVerified() &&
+            existing().status == 'available' &&
+            incoming().status == 'redeemed' &&
+            incoming().redeemedBy == request.auth.uid &&
+            incoming().redeemedAt == request.time &&
+            getAfter(/databases/$(database)/documents/licenses/$(request.auth.uid)).data.keyUsed == keyCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'redeemedBy', 'redeemedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidKeyCode(keyCode) && isAdmin();
+    }
+
+    // Private user profile (owner-only isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'churchName', 'preferredTranslation', 'defaultDurationMin', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Sermon series subcollection
+      match /series/{seriesId} {
+        allow get: if isValidId(userId) && isValidId(seriesId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(seriesId) &&
+          isValidSeries(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(seriesId) &&
+          isValidSeries(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'scriptureScope', 'status', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(seriesId);
+      }
+
+      // Sermons subcollection
+      match /sermons/{sermonId} {
+        allow get: if isValidId(userId) && isValidId(sermonId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sermonId) &&
+          isValidSermon(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().seriesId == '' ||
+            exists(/databases/$(database)/documents/users/$(userId)/series/$(incoming().seriesId))
+          );
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sermonId) &&
+          isValidSermon(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().seriesId == '' ||
+            incoming().seriesId == existing().seriesId ||
+            exists(/databases/$(database)/documents/users/$(userId)/series/$(incoming().seriesId))
+          ) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'scriptureRef', 'seriesId', 'scheduledDate',
+              'estimatedMinutes', 'summary', 'content', 'pulpitNotes',
+              'tags', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'scriptureRef', 'seriesId', 'status', 'scheduledDate',
+              'estimatedMinutes', 'summary', 'content', 'pulpitNotes',
+              'tags', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sermonId);
+      }
+
+      // Biblical notes subcollection
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().sermonId == '' ||
+            exists(/databases/$(database)/documents/users/$(userId)/sermons/$(incoming().sermonId))
+          );
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().sermonId == '' ||
+            incoming().sermonId == existing().sermonId ||
+            exists(/databases/$(database)/documents/users/$(userId)/sermons/$(incoming().sermonId))
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'scriptureRef', 'category', 'content',
+            'source', 'sermonId', 'tags', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(noteId);
+      }
+    }
+  }
+}
